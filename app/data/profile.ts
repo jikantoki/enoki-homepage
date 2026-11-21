@@ -86,6 +86,13 @@ export const PROFILE_DATA = {
       color: '#FFFFFF',
       bg: '#24292e',
     },
+    {
+      title: 'ブログ',
+      url: 'https://blog.caramelos.xyz',
+      icon: 'mdi-wordpress',
+      color: '#FFFFFF',
+      bg: '#EEAA22',
+    },
   ] as SocialLink[],
 
   licenses: [

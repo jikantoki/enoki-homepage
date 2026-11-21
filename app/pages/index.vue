@@ -80,6 +80,15 @@ v-card.home-page-root(
           v-btn.hero-btn.btn-profile(
             size="large"
             rounded="pill"
+            prepend-icon="mdi-wordpress"
+            variant="outlined"
+            @click="a('https://blog.caramelos.xyz')"
+          )
+            span.mx-2 ブログ
+
+          v-btn.hero-btn.btn-profile(
+            size="large"
+            rounded="pill"
             prepend-icon="mdi-handshake-outline"
             variant="outlined"
             @click="$router.push('/sponsors')"

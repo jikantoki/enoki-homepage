@@ -103,6 +103,10 @@
             .icon-and-text
               v-icon mdi-download-box-outline
               v-list-item-title ダウンロード
+          v-list-item.item(@click="a('https://blog.caramelos.xyz')")
+            .icon-and-text
+              v-icon mdi-wordpress
+              v-list-item-title ブログ
           v-list-item.item(@click="goTo('/profile')")
             .icon-and-text
               v-icon mdi-account-circle-outline
@@ -181,8 +185,10 @@ import { useMusicStore } from '@/stores/music'
 import { useMyProfileStore } from '@/stores/myProfile'
 import { useNavigationStore } from '@/stores/navigation'
 import { logoutAccountFromPHP } from '@/js/contentApi'
+import mixins from '~/mixins/mixins'
 
 export default {
+  mixins: [mixins],
   name: 'BottomNav',
   props: {
     // 外部からその他ダイアログを開くための制御用
@@ -302,7 +308,9 @@ export default {
         'main',
       ]
 
-      const containers = document.querySelectorAll<HTMLElement>(selectors.join(','))
+      const containers = document.querySelectorAll<HTMLElement>(
+        selectors.join(','),
+      )
       containers.forEach((el) => {
         if (el && el.scrollTop > 0) {
           try {
