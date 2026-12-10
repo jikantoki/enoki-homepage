@@ -59,6 +59,10 @@
         span.cta-text プロフィール・実績
         v-icon.cta-arrow(size="16") mdi-arrow-right
 
+  //- 寄付のお願い（クリックしてもプロフィールへ遷移しない）
+  .hero-donation
+    DonationNotice(variant="dark")
+
   //- 3秒タイマーの進捗インジケーター（視覚的フィードバック）
   .hero-slide-indicators
     span.indicator-bar(
@@ -69,6 +73,8 @@
 </template>
 
 <script lang="ts">
+import DonationNotice from '@/components/common/DonationNotice.vue'
+
 const HERO_BACKGROUNDS = [
   '/backgrounds/20250816-_NIK0445.JPG',
   '/backgrounds/IMG_1484.jpg',
@@ -82,6 +88,9 @@ const HERO_BACKGROUNDS = [
 
 export default {
   name: 'HeroProfile',
+  components: {
+    DonationNotice,
+  },
   data() {
     return {
       heroBackgrounds: HERO_BACKGROUNDS,
@@ -382,6 +391,14 @@ export default {
     }
   }
 
+  // 寄付のお願い
+  .hero-donation {
+    position: relative;
+    z-index: 3;
+    padding: 0 20px 18px 20px;
+    margin-top: -8px;
+  }
+
   // スライドインジケーター（3秒ごとの切り替え表示）
   .hero-slide-indicators {
     position: absolute;
@@ -426,6 +443,11 @@ export default {
     margin: 0 12px 8px 12px;
     border-radius: 16px;
     min-height: auto;
+
+    .hero-donation {
+      padding: 0 14px 16px 14px;
+      margin-top: -6px;
+    }
 
     .hero-profile-inner {
       padding: 12px 14px 16px 14px;

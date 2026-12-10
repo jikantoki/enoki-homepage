@@ -60,6 +60,69 @@ function getUploadTargetDirectories(string $subDir = ''): array
 }
 
 /**
+ * 画像データの中身（マジックナンバー）から拡張子を判定する
+ * ファイル名の拡張子が無い・間違っている（例: "image", "photo.PNG.jpg"）場合でも正しく保存できるようにする
+ *
+ * @param string $data 画像バイナリ
+ * @param string $origName 元のファイル名（SVG判定の補助に使用）
+ * @return string|null png/jpg/webp/gif/svg のいずれか。画像でなければ null
+ */
+function detectImageExtension(string $data, string $origName = ''): ?string
+{
+    if ($data === '') {
+        return null;
+    }
+    $head = substr($data, 0, 16);
+    if (strncmp($head, "\x89PNG\r\n\x1a\n", 8) === 0) {
+        return 'png';
+    }
+    if (strncmp($head, "\xFF\xD8\xFF", 3) === 0) {
+        return 'jpg';
+    }
+    if (strncmp($head, 'GIF87a', 6) === 0 || strncmp($head, 'GIF89a', 6) === 0) {
+        return 'gif';
+    }
+    if (strncmp($head, 'RIFF', 4) === 0 && substr($data, 8, 4) === 'WEBP') {
+        return 'webp';
+    }
+    // SVG (テキスト): 先頭付近に <svg があるか
+    $textHead = ltrim(substr($data, 0, 2048), "\xEF\xBB\xBF \t\r\n");
+    if (stripos($textHead, '<svg') !== false && str_starts_with($textHead, "<")) {
+        return 'svg';
+    }
+    // 先頭が長いコメント等の SVG: 拡張子が .svg で本文に <svg を含む場合のみ許可
+    if (strtolower(pathinfo($origName, PATHINFO_EXTENSION)) === 'svg' && stripos($data, '<svg') !== false) {
+        return 'svg';
+    }
+    return null;
+}
+
+/**
+ * PHP のアップロードエラーコードを日本語メッセージに変換
+ */
+function uploadErrorMessage(int $code): string
+{
+    switch ($code) {
+        case UPLOAD_ERR_INI_SIZE:
+            return 'ファイルサイズがサーバーの上限 (upload_max_filesize=' . ini_get('upload_max_filesize') . ') を超えています。';
+        case UPLOAD_ERR_FORM_SIZE:
+            return 'ファイルサイズがフォームの上限を超えています。';
+        case UPLOAD_ERR_PARTIAL:
+            return 'ファイルが途中までしかアップロードされませんでした。通信状況を確認してもう一度お試しください。';
+        case UPLOAD_ERR_NO_FILE:
+            return 'ファイルが選択されていません。';
+        case UPLOAD_ERR_NO_TMP_DIR:
+            return 'サーバーの一時フォルダが見つかりません (upload_tmp_dir)。';
+        case UPLOAD_ERR_CANT_WRITE:
+            return 'サーバーの一時フォルダへ書き込めませんでした。';
+        case UPLOAD_ERR_EXTENSION:
+            return 'PHP 拡張機能によってアップロードが中断されました。';
+        default:
+            return 'ファイルアップロードエラーコード: ' . $code;
+    }
+}
+
+/**
  * アプリ名からカラーパレットを決定する
  */
 function getAppPalette(string $name): array

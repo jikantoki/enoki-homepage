@@ -42,6 +42,9 @@
           @click="$router.push('/sponsors')"
         ) スポンサー・友人
 
+  //- ================= 寄付のお願い =================
+  DonationNotice(variant="card")
+
   //- ================= セクション切り替えタブ =================
   .profile-tabs-wrapper
     v-tabs(
@@ -334,9 +337,13 @@ import { Browser } from '@capacitor/browser'
 import { Toast } from '@capacitor/toast'
 import { useSettingsStore } from '@/stores/settings'
 import { PROFILE_DATA } from '@/data/profile'
+import DonationNotice from '@/components/common/DonationNotice.vue'
 
 export default {
   name: 'AboutView',
+  components: {
+    DonationNotice,
+  },
   props: {
     initialTab: {
       type: String,

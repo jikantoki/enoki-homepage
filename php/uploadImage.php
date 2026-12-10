@@ -36,6 +36,16 @@ if (empty($targetDirs)) {
   exit;
 }
 
+// 0. post_max_size を超えた場合は $_FILES / $_POST が空になるため、先に検出して理由を返す
+$contentLength = isset($_SERVER['CONTENT_LENGTH']) ? intval($_SERVER['CONTENT_LENGTH']) : 0;
+if ($contentLength > 0 && empty($_FILES) && empty($_POST) && stripos($_SERVER['CONTENT_TYPE'] ?? '', 'multipart/form-data') !== false) {
+  echo json_encode([
+    'status' => 'error',
+    'reason' => '送信データがサーバーの上限 (post_max_size=' . ini_get('post_max_size') . ') を超えています。画像サイズを小さくしてください。',
+  ], JSON_UNESCAPED_UNICODE);
+  exit;
+}
+
 // 1. 通常の multipart/form-data によるファイルアップロードの場合
 if (isset($_FILES['image']) || isset($_FILES['file'])) {
   $file = isset($_FILES['image']) ? $_FILES['image'] : $_FILES['file'];
@@ -43,26 +53,12 @@ if (isset($_FILES['image']) || isset($_FILES['file'])) {
   if ($file['error'] !== UPLOAD_ERR_OK) {
     echo json_encode([
       'status' => 'error',
-      'reason' => 'ファイルアップロードエラーコード: ' . $file['error'],
+      'reason' => uploadErrorMessage((int)$file['error']),
     ], JSON_UNESCAPED_UNICODE);
     exit;
   }
 
-  $orig_name = $file['name'];
-  $rawExt = strtolower(pathinfo($orig_name, PATHINFO_EXTENSION));
-  $ext = ($rawExt === 'jpeg') ? 'jpg' : $rawExt;
-
-  if (!in_array($ext, $allowed_exts)) {
-    echo json_encode([
-      'status' => 'error',
-      'reason' => '許可されていない画像形式です。許可: ' . implode(', ', $allowed_exts),
-    ], JSON_UNESCAPED_UNICODE);
-    exit;
-  }
-
-  $timestamp = time();
-  $random = bin2hex(random_bytes(4));
-  $file_name = "img_{$timestamp}_{$random}.{$ext}";
+  $orig_name = (string)$file['name'];
 
   $fileData = file_get_contents($file['tmp_name']);
   if ($fileData === false) {
@@ -73,11 +69,27 @@ if (isset($_FILES['image']) || isset($_FILES['file'])) {
     exit;
   }
 
+  // ファイル名ではなく中身から形式を判定（拡張子なし・大文字・偽装に対応）
+  $ext = detectImageExtension($fileData, $orig_name);
+  if ($ext === null || !in_array($ext, $allowed_exts, true)) {
+    echo json_encode([
+      'status' => 'error',
+      'reason' => '対応していない画像形式です。対応形式: PNG, JPEG, WebP, GIF, SVG（HEIC等はPNG/JPEGに変換してください）',
+    ], JSON_UNESCAPED_UNICODE);
+    exit;
+  }
+
+  $timestamp = time();
+  $random = bin2hex(random_bytes(4));
+  $file_name = "img_{$timestamp}_{$random}.{$ext}";
+
   $saved = false;
   foreach ($targetDirs as $dir) {
     $dest = rtrim($dir, '/\\') . '/' . $file_name;
-    if (file_put_contents($dest, $fileData) !== false) {
+    if (@file_put_contents($dest, $fileData) !== false) {
+      @chmod($dest, 0644);
       $saved = true;
+      break;
     }
   }
 
@@ -96,7 +108,7 @@ if (isset($_FILES['image']) || isset($_FILES['file'])) {
   } else {
     echo json_encode([
       'status' => 'error',
-      'reason' => 'ファイルの保存に失敗しました。',
+      'reason' => 'ファイルの保存に失敗しました（保存先フォルダの書き込み権限を確認してください）。',
     ], JSON_UNESCAPED_UNICODE);
     exit;
   }

@@ -910,7 +910,7 @@ export default defineComponent({
     },
     showToast(
       message: string,
-      color: 'success' | 'error' | 'info' = 'success',
+      color: 'success' | 'error' | 'info' | 'warning' = 'success',
     ) {
       this.snackbar.message = message
       this.snackbar.color = color
@@ -1240,37 +1240,65 @@ export default defineComponent({
     },
 
     // ==================== 画像アップロード ====================
-    async uploadSingleFile(file: File): Promise<string | null> {
+    /**
+     * 画像ファイルを PHP API サーバー (uploadImage.php) へアップロードし、公開URLを返す
+     *
+     * 以前は PHP が失敗すると Nitro の /api/upload-image へフォールバックしていたが、
+     * - 開発環境: 開発PCのディスクに保存され、APIサーバー上には存在しないURL(404)が返る
+     * - 本番(Vercel): 書き込み不可のため 500 エラー
+     * と環境ごとに挙動が変わる原因になっていたため、PHP サーバーのみに一本化した。
+     * 失敗時はサーバーからの理由付きで throw する。
+     */
+    async uploadSingleFile(file: File): Promise<string> {
       const formData = new FormData()
-      formData.append('image', file)
+      formData.append('image', file, file.name || 'image')
 
-      // 1. まず PHP 側の uploadImage.php を実行（すべてのファイルを PHP サーバー側へ保存）
-      try {
-        const res = await uploadImageToPHP(formData)
-        if (res.status === 'ok' && res.url) {
-          return res.url
-        }
-      } catch (phpErr: any) {
-        console.warn('upload-image via PHP failed, trying Nitro endpoint:', phpErr)
+      const res = await uploadImageToPHP(formData)
+      if (res.status === 'ok' && res.url) {
+        return res.url
       }
+      throw new Error(res.reason || '画像URLがサーバーから返されませんでした')
+    },
 
-      // 2. PHP 直接呼び出しが失敗した場合は Nitro API (プロキシ経由で PHP へ転送) を試す
+    /** File を Data URI (Base64) として読み込む */
+    readFileAsDataUrl(file: Blob): Promise<string> {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => resolve(String(reader.result || ''))
+        reader.onerror = () => reject(reader.error)
+        reader.readAsDataURL(file)
+      })
+    },
+
+    /**
+     * blob: URL（ブラウザ内だけで有効な一時URL）をサーバーへアップロードし、公開URLに置き換える
+     * アップロードに失敗した場合は Data URI に変換して返す（保存時に PHP 側でファイル化される）
+     */
+    async resolveBlobImageUrl(url: string, filenamePrefix: string): Promise<string> {
+      if (!url || !url.startsWith('blob:')) return url
       try {
-        const res = await fetch('/api/upload-image', {
-          method: 'POST',
-          body: formData,
-        })
-        if (res.ok) {
-          const data = await res.json()
-          if (data.status === 'ok' && data.url) {
-            return data.url
-          }
+        const blob = await (await fetch(url)).blob()
+        const type = blob.type || 'image/png'
+        const ext = type.includes('png')
+          ? 'png'
+          : type.includes('webp')
+            ? 'webp'
+            : type.includes('gif')
+              ? 'gif'
+              : type.includes('svg')
+                ? 'svg'
+                : 'jpg'
+        const file = new File([blob], `${filenamePrefix}.${ext}`, { type })
+        try {
+          return await this.uploadSingleFile(file)
+        } catch (uploadErr) {
+          console.warn('blob image upload failed, fallback to data URI:', uploadErr)
+          return await this.readFileAsDataUrl(blob)
         }
-      } catch (e) {
-        console.warn('upload-image via nitro failed:', e)
+      } catch (err) {
+        console.warn('blob URL resolve failed:', err)
+        return ''
       }
-
-      return null
     },
 
     async handleImageUpload(
@@ -1278,34 +1306,45 @@ export default defineComponent({
       targetField: 'app_icon' | 'app_thumbnail' | 'music_cover',
     ) {
       const target = event.target as HTMLInputElement
-      const file = target.files?.[0]
+      const file = target?.files?.[0]
       if (!file) return
 
-      this.uploadingImage = true
-
-      // まずBase64で即時プレビュー
-      const reader = new FileReader()
-      reader.onload = (e) => {
-        const base64 = e.target?.result as string
-        if (targetField === 'app_icon') this.appData.icon = base64
-        else if (targetField === 'app_thumbnail')
-          this.appData.thumbnail = base64
-        else if (targetField === 'music_cover') this.musicData.cover = base64
+      const setValue = (value: string) => {
+        if (targetField === 'app_icon') this.appData.icon = value
+        else if (targetField === 'app_thumbnail') this.appData.thumbnail = value
+        else if (targetField === 'music_cover') this.musicData.cover = value
       }
-      reader.readAsDataURL(file)
 
-      // サーバーへアップロードして実URLに置き換える
+      this.uploadingImage = true
+      if (targetField === 'music_cover') this.uploadingCover = true
+
       try {
-        const url = await this.uploadSingleFile(file)
-        if (url) {
-          if (targetField === 'app_icon') this.appData.icon = url
-          else if (targetField === 'app_thumbnail') this.appData.thumbnail = url
-          else if (targetField === 'music_cover') this.musicData.cover = url
+        // (1) まず Base64 で即時プレビュー（読み込み完了を待ってから次へ進む）
+        //     ※ 以前は読み込みを待たずにアップロードしていたため、アップロード後に
+        //       プレビュー用 Base64 が URL を上書きしてしまうことがあった
+        try {
+          setValue(await this.readFileAsDataUrl(file))
+        } catch (readErr) {
+          console.warn('Image preview read error:', readErr)
         }
-      } catch (err) {
-        console.warn('Image upload error:', err)
+
+        // (2) サーバーへアップロードして実URLに置き換える
+        try {
+          const url = await this.uploadSingleFile(file)
+          setValue(url)
+          this.showToast('画像をサーバーにアップロードしました', 'success')
+        } catch (err: any) {
+          console.warn('Image upload error:', err)
+          this.showToast(
+            `画像のアップロードに失敗しました（保存時にもう一度送信します）: ${err?.message || err}`,
+            'warning',
+          )
+        }
       } finally {
         this.uploadingImage = false
+        if (targetField === 'music_cover') this.uploadingCover = false
+        // 同じファイルを選び直しても change が発火するようにリセット
+        if (target) target.value = ''
       }
     },
 
@@ -1317,6 +1356,7 @@ export default defineComponent({
       this.uploadingScreenshot = true
       let successCount = 0
       let failCount = 0
+      let lastError = ''
 
       try {
         if (!Array.isArray(this.appData.images)) {
@@ -1326,14 +1366,11 @@ export default defineComponent({
         for (const file of files) {
           try {
             const url = await this.uploadSingleFile(file)
-            if (url) {
-              this.appData.images.push(url)
-              successCount++
-            } else {
-              failCount++
-            }
-          } catch (fileErr) {
+            this.appData.images.push(url)
+            successCount++
+          } catch (fileErr: any) {
             console.error('File upload failed for', file.name, fileErr)
+            lastError = fileErr?.message || String(fileErr)
             failCount++
           }
         }
@@ -1342,11 +1379,11 @@ export default defineComponent({
           this.showToast(
             files.length === 1
               ? 'スクリーンショットを追加しました'
-              : `${successCount}枚のスクリーンショットを追加しました${failCount > 0 ? ` (${failCount}枚失敗)` : ''}`,
+              : `${successCount}枚のスクリーンショットを追加しました${failCount > 0 ? ` (${failCount}枚失敗: ${lastError})` : ''}`,
             successCount === files.length ? 'success' : 'warning',
           )
         } else {
-          this.showToast('画像のアップロードに失敗しました', 'error')
+          this.showToast(`画像のアップロードに失敗しました: ${lastError}`, 'error')
         }
       } catch (err) {
         console.error('Screenshot upload error:', err)
@@ -1544,7 +1581,10 @@ export default defineComponent({
       }
 
       // 画像がアップロードされていない場合、アプリ名から生成してサーバーへ保存
-      let finalIcon = this.appData.icon
+      let finalIcon = await this.resolveBlobImageUrl(
+        this.appData.icon,
+        `icon_${this.appData.id || Date.now()}`,
+      )
       if (!finalIcon) {
         const svg = this.generateAppIconSvg(this.appData.name)
         finalIcon = (await this.uploadSvgString(svg, `icon_${Date.now()}.svg`)) || ''
@@ -1553,7 +1593,10 @@ export default defineComponent({
         if (uploaded) finalIcon = uploaded
       }
 
-      let finalThumbnail = this.appData.thumbnail
+      let finalThumbnail = await this.resolveBlobImageUrl(
+        this.appData.thumbnail,
+        `thumb_${this.appData.id || Date.now()}`,
+      )
       if (!finalThumbnail) {
         const svg = this.generateAppThumbnailSvg(this.appData.name, this.appData.category)
         finalThumbnail = (await this.uploadSvgString(svg, `thumb_${Date.now()}.svg`)) || ''
@@ -1576,6 +1619,9 @@ export default defineComponent({
       const appImages: string[] = []
       for (let i = 0; i < rawAppImages.length; i++) {
         let imgUrl = rawAppImages[i]
+        if (typeof imgUrl === 'string' && imgUrl.startsWith('blob:')) {
+          imgUrl = await this.resolveBlobImageUrl(imgUrl, `screen_${this.appData.id || 'app'}_${i + 1}`)
+        }
         if (typeof imgUrl === 'string' && imgUrl.startsWith('data:image/')) {
           const uploaded = await this.uploadDataUriString(imgUrl, `screen_${this.appData.id || 'app'}_${i + 1}`)
           if (uploaded) {
@@ -1653,8 +1699,17 @@ export default defineComponent({
 
       this.submittingMusic = true
 
+      // ID3タグから取り出したジャケットの blob: URL は他端末で表示できないため公開URLへ変換
+      const resolvedCover = await this.resolveBlobImageUrl(
+        this.musicData.cover,
+        `cover_${this.musicData.id || Date.now()}`,
+      )
+      if (resolvedCover !== this.musicData.cover) {
+        this.musicData.cover = resolvedCover
+      }
+
       const fallbackCover =
-        this.musicData.cover ||
+        resolvedCover ||
         `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300"><rect width="300" height="300" rx="20" fill="%234F46E5"/><circle cx="150" cy="150" r="90" fill="%23111" stroke="%2338BDF8" stroke-width="3"/><circle cx="150" cy="150" r="28" fill="%234F46E5"/><circle cx="150" cy="150" r="8" fill="%23111"/><text x="150" y="270" text-anchor="middle" font-size="16" fill="white" font-weight="bold">${encodeURIComponent(
           this.musicData.title,
         )}</text></svg>`

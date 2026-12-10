@@ -1,6 +1,6 @@
 import { promises as fs } from 'fs'
 import path from 'path'
-import { defineEventHandler, createError, readMultipartFormData } from 'h3'
+import { defineEventHandler, createError, readMultipartFormData, getRequestHeader } from 'h3'
 
 const ALLOWED_EXTENSIONS = ['.png', '.jpg', '.jpeg', '.webp', '.svg', '.gif']
 const MAX_FILE_SIZE = 15 * 1024 * 1024 // 15MB
@@ -52,35 +52,48 @@ export default defineEventHandler(async (event) => {
     const apiHost = String(config.public?.apiHost || '').replace(/\/+$/, '')
 
     // 1. PHP API サーバーが設定されている場合は PHP サーバーへ転送して保存
+    //    ※ ここでローカル保存にフォールバックすると、APIサーバー上に存在しないURLが返り
+    //      本番で画像が 404 になるため、PHP の結果（エラー含む）をそのまま返す
     if (apiHost) {
-      try {
-        const phpFormData = new FormData()
-        const blob = new Blob([filePart.data], { type: filePart.type || 'image/png' })
-        phpFormData.append('image', blob, filePart.filename)
-        phpFormData.append('subDir', safeSubDir)
+      const phpFormData = new FormData()
+      const blob = new Blob([filePart.data], { type: filePart.type || 'image/png' })
+      phpFormData.append('image', blob, filePart.filename)
+      phpFormData.append('subDir', safeSubDir)
 
-        const phpRes = await fetch(`${apiHost}/uploadImage.php`, {
-          method: 'POST',
-          headers: {
-            apiid: String(config.public?.apiId || ''),
-            apitoken: String(config.public?.apiToken || ''),
-            apipassword: String(config.public?.apiAccesskey || ''),
-          },
-          body: phpFormData,
-        })
-
-        if (phpRes.ok) {
-          const phpJson = await phpRes.json()
-          if (phpJson && phpJson.status === 'ok') {
-            return phpJson
-          }
-        }
-      } catch (proxyErr) {
-        console.warn('PHP upload proxy error:', proxyErr)
+      // 管理者判定に必要なログイン情報 (id / token) も PHP へ引き継ぐ
+      const headers: Record<string, string> = {
+        apiid: String(config.public?.apiId || ''),
+        apitoken: String(config.public?.apiToken || ''),
+        apipassword: String(config.public?.apiAccesskey || ''),
       }
+      const userId = getRequestHeader(event, 'id')
+      const userToken = getRequestHeader(event, 'token')
+      if (userId) headers.id = userId
+      if (userToken) headers.token = userToken
+
+      const phpRes = await fetch(`${apiHost}/uploadImage.php`, {
+        method: 'POST',
+        headers,
+        body: phpFormData,
+      })
+      const text = await phpRes.text()
+      let phpJson: any = null
+      try {
+        phpJson = JSON.parse(text)
+      } catch {
+        // JSON 以外（Apache のエラーページ等）
+      }
+      if (phpRes.ok && phpJson && phpJson.status === 'ok') {
+        return phpJson
+      }
+      throw createError({
+        statusCode: phpRes.ok ? 502 : phpRes.status,
+        statusMessage:
+          phpJson?.reason || `APIサーバーへの画像アップロードに失敗しました (HTTP ${phpRes.status})`,
+      })
     }
 
-    // 2. フォールバック: ローカルの php/public/uploads/images に保存
+    // 2. APIサーバー未設定（完全ローカル開発）の場合のみ、ローカルの php/public/uploads/images に保存
     const subPath = safeSubDir === 'images' ? '' : `/${safeSubDir}`
     const uploadDir = path.resolve(process.cwd(), `php/public/uploads/images${subPath}`)
     await fs.mkdir(uploadDir, { recursive: true })
@@ -92,8 +105,8 @@ export default defineEventHandler(async (event) => {
 
     await fs.writeFile(targetFilePath, filePart.data)
 
-    const hostBase = apiHost || 'https://api.home.enoki.xyz'
-    const publicUrl = `${hostBase}/public/uploads/images${subPath}/${finalFilename}`
+    // APIホスト未設定時は相対パスを返す（存在しない本番ホストのURLを返さない）
+    const publicUrl = `/public/uploads/images${subPath}/${finalFilename}`
 
     return {
       status: 'ok',
