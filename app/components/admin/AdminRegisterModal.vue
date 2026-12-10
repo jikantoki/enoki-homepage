@@ -623,7 +623,7 @@ v-dialog(
               ) {{ isEditMode ? '楽曲情報を更新' : '音楽を登録' }}
 
     //- 成功・エラー用スナックバー
-    v-snackbar(v-model="snackbar.show" :color="snackbar.color" :timeout="4000")
+    v-snackbar(v-model="snackbar.show" :color="snackbar.color" :timeout="snackbar.color === 'success' || snackbar.color === 'info' ? 4000 : 10000")
       | {{ snackbar.message }}
 </template>
 

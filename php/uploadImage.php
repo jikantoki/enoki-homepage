@@ -29,9 +29,15 @@ $allowed_exts = ['png', 'jpg', 'jpeg', 'webp', 'svg', 'gif'];
 $targetDirs = getUploadTargetDirectories($subDir === 'images' ? '' : $subDir);
 
 if (empty($targetDirs)) {
+  // 権限不足が原因であることが多いため、保存先パスと PHP の実行ユーザーを返して原因を特定しやすくする
+  $primaryDir = dirname(__FILE__) . '/public/uploads/images' . ($subDir === 'images' ? '' : '/' . $subDir);
+  $runUser = function_exists('posix_geteuid') && function_exists('posix_getpwuid')
+    ? (posix_getpwuid(posix_geteuid())['name'] ?? 'unknown')
+    : get_current_user();
+  error_log("uploadImage: upload dir not writable: {$primaryDir} (php user: {$runUser})");
   echo json_encode([
     'status' => 'error',
-    'reason' => 'アップロード保存先ディレクトリを作成できませんでした。',
+    'reason' => "サーバーの保存先フォルダに書き込めません: {$primaryDir}（PHP実行ユーザー: {$runUser}）。フォルダの権限を確認してください。",
   ], JSON_UNESCAPED_UNICODE);
   exit;
 }
