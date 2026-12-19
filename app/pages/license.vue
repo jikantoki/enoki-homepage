@@ -23,7 +23,7 @@ v-card.license-page-root(
     .content-wrapper
       h1.main-title 音源・プログラムの利用条件
       p.section-p
-        | ときえのき／エノキ電気（ENOKI ELECTRONICS）が作った音源とプログラムは、できるだけ自由に使ってもらえるようにしています。みんなで音源を流して盛り上がるのが本来の楽しみ方だと思うからです。
+        | ときえのき／エノキ電気（ENOKI ELECTRONICS）が作った音源とプログラムは、できるだけ自由に使ってもらえるようにしています。基本的には自作発言や偽アカウント（パロディ除く）をしなければ自由に利用することができます。
 
       section.license-section
         h2.section-title 1. 音源（楽曲・ステムデータ）
