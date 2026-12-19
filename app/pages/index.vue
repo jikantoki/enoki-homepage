@@ -31,7 +31,7 @@ v-card.home-page-root(
 
         //- Webサイトの概要（enoki.xyz 準拠）
         p.hero-summary
-          | 作曲とプログラミングを同時にこなすマルチクリエイター。
+          | 作曲とプログラミングを同時にこなす個人開発者・ボカロP。
           br.d-none.d-sm-inline
           | 作りたいものを作る。それだけです。
 
@@ -109,7 +109,7 @@ v-card.home-page-root(
           .section-tagline NEW ENTERTAINMENT
           h3.section-heading 前提を覆す新しいエンターテイメント
           p.section-lead
-            | 作曲とプログラミングを高いレベルで両立するマルチクリエイター、ときえのき（jikantoki）の公式サイトです。
+            | 作曲とプログラミングを高いレベルで両立する個人開発者・ボカロP、ときえのき（jikantoki）の公式サイトです。
             | 枠にとらわれず、ジャンルや技術の境界を越えて自らの手でゼロから形にしていく創作を展開しています。
 
         //- 事業・活動の柱
