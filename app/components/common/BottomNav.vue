@@ -123,6 +123,10 @@
             .icon-and-text
               v-icon mdi-shield-lock-outline
               v-list-item-title プライバシーポリシー
+          v-list-item.item(@click="goTo('/license')")
+            .icon-and-text
+              v-icon mdi-scale-balance
+              v-list-item-title ライセンス
           v-list-item.item(
             v-if="isAdmin"
             @click="goTo('/admin/manage')"
