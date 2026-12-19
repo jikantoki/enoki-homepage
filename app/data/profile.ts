@@ -55,14 +55,13 @@ export interface SkillCategory {
 export const PROFILE_DATA = {
   name: 'ときえのき',
   englishName: 'jikantoki',
-  title: 'エノキ電気 代表 / マルチクリエイター',
+  title: 'エノキ電気 代表 / 個人開発者・ボカロP',
   birthDate: '2003年1月6日',
   birthPlace: '埼玉県さいたま市',
   avatar: '/jikantoki.jpg',
   cover: '/img/default_cover.jpg',
-  motto: '「今年は法人化します」とかれこれ5年以上言い続けている',
-  bio: `エノキ電気グループを作った人。
-音楽活動（ボカロP）から始まり、Linuxディストリビューション自作、Webサービスやスマホアプリ開発、弱電・バイクのエンジン載せ替え、現場責任者・営業まで、多岐にわたるプロジェクトを実質1人で統括・開発しています。`,
+  motto: '「今年は法人化します」と5年以上言い続け、2028年の法人化に向けて準備中',
+  bio: `2003年生まれ、埼玉県さいたま市出身。高校生でブログとアフィリエイトを始め、会社員経験なしで自営業を続けています。開発受託を軸に、東京を実データで走れる3Dドライブゲーム『Shutoko Drive』、自作Linux『Motivnavi OS』、位置情報アプリ『Nomad Pulse』などを開発。ボカロP『ときえのき（刻夏P）』としても楽曲を配信しています。音源とプログラムは、できるだけ自由に使ってもらえる形で公開しています。`,
 
   socials: [
     {
@@ -148,6 +147,9 @@ export const PROFILE_DATA = {
       color: '#1976D2',
       summary: '自作OS・Web開発・モバイルアプリ・OSS',
       items: [
+        '3Dドライブゲーム『Shutoko Drive』開発（都区内全域、PLATEAU＋OpenStreetMap）',
+        '自作Linux『Motivnavi OS』開発・配布',
+        '位置情報記録・共有アプリ『Nomad Pulse』開発',
         '自作Linux「Caramel OS / Upper Linux」（Xubuntu公式掲載）',
         'Nuxt 4 / Vue 3 / Capacitor によるクロスプラットフォーム開発',
         'TypeScript / JavaScript / PHP / Python / C++',
@@ -164,7 +166,8 @@ export const PROFILE_DATA = {
         'スズキ ジクサー150 エンジン載せ替えを自力完遂',
         '自作電光掲示板の制作＆レッドブル公式キャンペーン宣伝',
         '各種バイク・車のメンテナンス・カスタム',
-        '車歴: ディオ → ジクサー150 → セルボ → Ninja250R → パレットSW',
+        '車歴: セルボ → パレットSW',
+        'バイク歴: ホンダ ディオ → スズキ ジクサー150 → Ninja 250R',
       ],
     },
     {
@@ -174,6 +177,7 @@ export const PROFILE_DATA = {
       summary: 'ブログ運営・YouTube・個人事業主',
       items: [
         '高校生でのブログ開設・アフィリエイト収益化',
+        '2019年頃から自営業として活動開始',
         '2021年 開業届提出、個人事業主（エノキ電気）',
         'YouTubeチャンネル運営（解説動画・音楽MV）',
         '位置情報SNS「Naunau」公式アンバサダー',
