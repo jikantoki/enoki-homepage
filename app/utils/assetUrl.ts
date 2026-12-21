@@ -6,7 +6,7 @@
  */
 
 /**
- * API サーバーのベースURL (例: https://api.home.enoki.xyz) を取得
+ * API サーバーのベースURL (例: https://api-home.enoki.xyz) を取得
  */
 export function getApiHost(): string {
   try {
@@ -22,17 +22,17 @@ export function getApiHost(): string {
     return String(process.env.NUXT_API_HOST).replace(/\/+$/, '')
   }
 
-  return 'https://api.home.enoki.xyz'
+  return 'https://api-home.enoki.xyz'
 }
 
 /**
  * 指定されたアセットパスを、別端末の PHP サーバー (/php/public/ 配下) の完全URLへ解決する
  *
  * 例:
- * - '/customfiles/jinseitimec.zip' -> 'https://api.home.enoki.xyz/public/customfiles/jinseitimec.zip'
- * - '/download/images/caramel.jpg' -> 'https://api.home.enoki.xyz/public/download/images/caramel.jpg'
- * - '/uploads/images/apps/stella.svg' -> 'https://api.home.enoki.xyz/public/uploads/images/apps/stella.svg'
- * - '/public/uploads/...' -> 'https://api.home.enoki.xyz/public/uploads/...'
+ * - '/customfiles/jinseitimec.zip' -> 'https://api-home.enoki.xyz/public/customfiles/jinseitimec.zip'
+ * - '/download/images/caramel.jpg' -> 'https://api-home.enoki.xyz/public/download/images/caramel.jpg'
+ * - '/uploads/images/apps/stella.svg' -> 'https://api-home.enoki.xyz/public/uploads/images/apps/stella.svg'
+ * - '/public/uploads/...' -> 'https://api-home.enoki.xyz/public/uploads/...'
  * - 'data:image/...' -> そのまま
  * - 'blob:...' -> そのまま
  * - 'https://...' -> そのまま (ただし /public 抜けは自動補正)
@@ -57,6 +57,10 @@ export function resolvePublicAssetUrl(rawPath: string | undefined | null): strin
 
   // 完全な URL の場合
   if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+    // 旧ホスト名 (2階層でCloudflare無料証明書の対象外) は現行APIホストへ寄せる
+    if (trimmed.startsWith('https://api.home.enoki.xyz/')) {
+      return trimmed.replace('https://api.home.enoki.xyz', apiHost)
+    }
     // APIホストへのリクエストで /public が抜けている場合は補正
     if (trimmed.startsWith(`${apiHost}/uploads/`)) {
       return trimmed.replace(`${apiHost}/uploads/`, `${apiHost}/public/uploads/`)

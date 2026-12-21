@@ -32,10 +32,10 @@ export interface ExternalResource {
 }
 
 /**
- * API サーバーのベースURL (例: https://api.home.enoki.xyz)
+ * API サーバーのベースURL (例: https://api-home.enoki.xyz)
  */
 export const DOWNLOAD_API_HOST =
-  (typeof process !== 'undefined' && process.env?.NUXT_API_HOST) || 'https://api.home.enoki.xyz'
+  (typeof process !== 'undefined' && process.env?.NUXT_API_HOST) || 'https://api-home.enoki.xyz'
 
 /**
  * /php/public/ 配下のアセットへの完全URLを生成

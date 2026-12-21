@@ -90,7 +90,7 @@
   - 通信状況によらず高速な初期レンダリングを実現
 - 🌐 **アセット完全解決 & 外部サーバーホスティング最適化**:
   - `app/utils/assetUrl.ts` および `php/functions/urlHelper.php` による静的アセット完全URL自動解決
-  - アセット配信サーバー（`https://api.home.enoki.xyz` 等）とフロントエンド（Vercel 等）が分離された環境でも、`/public/uploads/`、`/public/download/`、`/public/customfiles/` へのアクセスを確実に正規化
+  - アセット配信サーバー（`https://api-home.enoki.xyz` 等）とフロントエンド（Vercel 等）が分離された環境でも、`/public/uploads/`、`/public/download/`、`/public/customfiles/` へのアクセスを確実に正規化
 - 🎨 **モダンかつ親しみやすい UI**:
   - Vuetify 3 + Pug + SCSS (`sass-embedded`)
   - Google Fonts「Zen Maru Gothic」を採用
@@ -124,7 +124,7 @@
 ## アクセス
 
 - **公式サイト**: <https://enoki.xyz>
-- **API サーバー / メディア配信**: <https://api.home.enoki.xyz>
+- **API サーバー / メディア配信**: <https://api-home.enoki.xyz>
 
 ---
 
@@ -439,7 +439,7 @@ NUXT_API_TOKEN=後述の手順5で生成されたトークン
 NUXT_API_ACCESSKEY=後述の手順5で生成されたアクセスキー
 
 # API サーバーのホスト URL（末尾スラッシュなし）
-NUXT_API_HOST=https://api.home.enoki.xyz
+NUXT_API_HOST=https://api-home.enoki.xyz
 ```
 
 > [!TIP]
@@ -582,7 +582,7 @@ mysql -u your_user -p your_database_name < database.sql
 
 本アプリの API 通信は独自の署名・認証機構を持っています。初回セットアップ時に管理者用デフォルト API を発行します。
 
-1. セットアップした API サーバーの `/makeApiForAdmin.php`（例: `https://api.home.enoki.xyz/makeApiForAdmin.php`）にブラウザでアクセスします。
+1. セットアップした API サーバーの `/makeApiForAdmin.php`（例: `https://api-home.enoki.xyz/makeApiForAdmin.php`）にブラウザでアクセスします。
 2. 初回アクセス時のみ MySQL の `api_list` テーブルにレコードが自動生成され、画面上に **API Token** と **AccessKey** が表示されます。
 3. 表示された内容をコピーし、フロントエンドの `.env` の `NUXT_API_TOKEN` および `NUXT_API_ACCESSKEY` に貼り付けます。
 
@@ -837,7 +837,7 @@ npx @capacitor/assets generate
    - `NUXT_API_ID`
    - `NUXT_API_TOKEN`
    - `NUXT_API_ACCESSKEY`
-   - `NUXT_API_HOST` (例: `https://api.home.enoki.xyz`)
+   - `NUXT_API_HOST` (例: `https://api-home.enoki.xyz`)
 4. ビルドコマンドは `yarn generate`（SPA/PWA 静的ホスティング）または `yarn build`（SSR ホスティング）を指定します。
    - 本リポジトリには `vercel.json` および `public/.htaccess` が含まれており、SPA / PWA 形式で安全に全ルートを `index.html` にフォールバックします。
 
